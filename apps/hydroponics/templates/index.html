@@ -10,6 +10,14 @@
   <script>
     window.HYDROPONICS_CONFIG = {{ js_config | tojson }};
   </script>
+  {# グラフを描くライブラリ（Chart.js）と、横軸を時刻にするための部品。バージョンを固定してCDNから読む。
+     integrity は、CDNのファイルが書き換えられていたら読み込まないための値（バージョンを変えたら値も変える） #}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+          integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE"
+          crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"
+          integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws"
+          crossorigin="anonymous" defer></script>
   <script src="{{ url_for('static', filename='summary.js') }}" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
@@ -33,6 +41,8 @@
         <p>計測状況を読み込んでいます</p>
       </div>
     </section>
+    {# 項目ごとのグラフのカードは、static/app.js がここに足す #}
+    <div id="charts"></div>
     {% if js_config.idleReturnSeconds %}
       <p class="hydro-return-note">3分間操作がなければダッシュボードに戻ります。</p>
     {% endif %}

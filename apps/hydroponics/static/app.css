@@ -17,6 +17,10 @@ body {
 .hydro-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .hydro-card-heading h2 { margin: 0 0 16px; font-size: 1.2em; }
 #update-status, .hydro-return-note { font-size: 0.85em; color: #5f6368; }
+/* 項目ごとのグラフのカード（static/app.js が作る） */
+.hydro-chart { margin-top: 24px; }
+.hydro-chart h2 { margin: 0 0 16px; font-size: 1.2em; }
+.hydro-chart-message { margin: 0; color: #5f6368; }
 #update-status.is-error { color: #c62828; }
 @media (max-width: 600px) {
   body { font-size: 16px; }
