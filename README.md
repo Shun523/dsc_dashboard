@@ -54,6 +54,7 @@ Notionが未設定でも、両方のアプリを開けます。
 | `http://127.0.0.1:8000/` | ダッシュボード |
 | `http://127.0.0.1:8000/apps/hydroponics/` | 水耕栽培アプリ |
 | `http://127.0.0.1:8000/apps/hydroponics/api/summary` | 水耕栽培の要約JSON |
+| `http://127.0.0.1:8000/apps/hydroponics/api/history?metric=air_temp&hours=24` | 水耕栽培の履歴JSON（グラフ用） |
 
 ダッシュボードの水耕栽培パネルを押すと、同じタブで専用画面を開きます。
 専用画面の「ダッシュボードに戻る」で戻れます。
@@ -93,8 +94,9 @@ OSの書き込みからの手順は、[ダッシュボードのREADME](apps/dash
 - センサー3種類（BME280・BH1750・水位）の `read()` と、開発用のダミーセンサー。水位は換算表ができるまで仮の式で、まだ `PI_SENSORS` に登録していない。
 - 水耕栽培のセンサー値の収集とDBへの保存（`apps/hydroponics/collect.py`）。
 - 水耕栽培の判定（`apps/hydroponics/judge.py`）。要約APIはDBの最新の値と判定の結果を返す。
+- 水耕栽培の履歴API（`/apps/hydroponics/api/history`）と、専用画面の気温のグラフ（見本。Chart.js）。
 
-水耕栽培の補給量の計算・通知・グラフは未実装です。
+水耕栽培の補給量の計算・通知、気温以外のグラフは未実装です。
 
 ## アプリを追加する
 

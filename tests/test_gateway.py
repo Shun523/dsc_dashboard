@@ -42,6 +42,7 @@ def test_panel_opens_independent_app_and_uses_its_summary(client, monkeypatch):
     assert "<title>水耕栽培</title>" in html
     js_config = hydro_js_config(html)
     assert client.get(js_config["summaryUrl"]).get_json() == data
+    assert client.get(js_config["historyUrl"] + "?metric=air_temp&hours=24").get_json() == []
     assert js_config["idleReturnSeconds"] == 180
     assert js_config["dashboardUrl"] == "/"
     assert client.get(js_config["dashboardUrl"]).status_code == 200

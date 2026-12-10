@@ -15,7 +15,7 @@
 python -m apps.hydroponics.app
 ```
 
-専用画面は `http://127.0.0.1:8001/`、要約APIは `/api/summary` です。
+専用画面は `http://127.0.0.1:8001/`、要約APIは `/api/summary`、グラフ用の履歴APIは `/api/history` です。
 単体起動時にも「ダッシュボードに戻る」を表示したい場合は、
 このフォルダの `.env.example` を `.env` にコピーし、`HYDRO_DASHBOARD_URL` を設定します。
 秘密情報・環境ごとの設定はこのアプリの `.env` に、その他の設定は `config.py` に置きます。
@@ -86,6 +86,28 @@ sudo systemctl restart dashboard      # パネルの表示に反映する
 5分ごとの収集は、次の実行から新しい値を使います。
 書き間違えると、パネルに「生育段階：設定が正しくありません」と出ます。
 
+## グラフを足すとき
+
+専用画面のグラフは、`static/app.js` のいちばん下にある `showChart(...)` の1行で1つ出ます。
+今は見本として気温のグラフだけがあります。ほかの項目を出すときは、その下に1行足します。
+
+```javascript
+showChart("air_temp", "気温", "℃");   // 見本（今あるもの）
+showChart("humidity", "湿度", "%");   // 足す例：DBの項目名、見出しの名前、縦軸の単位の順
+```
+
+項目名は `config.py` の `HYDRO_METRICS` に並んでいる名前（`air_temp`・`humidity`・`light` など）です。
+グラフの元のデータは、ブラウザで履歴APIを開くと確かめられます。
+
+```text
+http://127.0.0.1:8000/apps/hydroponics/api/history?metric=air_temp&hours=24
+```
+
+- `hours` は何時間前までを出すか。`0` は全期間。168時間（7日）を超えると、1時間ごとの平均にまとめて返す。
+- グラフの期間は `app.js` の `CHART_HOURS`、色や軸などの見た目は `showChart()` の中の Chart.js の設定で変えます。設定の書き方は [Chart.jsのドキュメント](https://www.chartjs.org/docs/latest/) を見てください。
+- DBにその項目の値がまだないときは「まだデータがありません」と出ます。PCでは `python -m apps.hydroponics.collect` を実行するたびに、ダミーの値が1回分増えます。
+- 書いたら `python -m pytest` と `node tests/test_frontend.cjs` でテストが通ることを確かめて、PRを出してください。
+
 ## 基準値を足すとき
 
 各項目のセンサー担当が、`config.py` に次の2つを書きます。書いていない項目は、値は出ますが判定しません（色も今やることも出ない）。
@@ -100,5 +122,6 @@ sudo systemctl restart dashboard      # パネルの表示に反映する
 
 専用画面・要約API・パネルの接続、生育段階の表示、センサー値の収集・保存（`collect.py`・`db.py`）、判定（`judge.py`）は実装済みです。
 要約APIは、DBから項目ごとの最新の値を読み、正常・注意・危険・欠測・センサー異常と「今やること」を返します。
-補給量の計算（水や液肥を何L・何mL足すか）・通知・グラフ・作業記録は今後実装します。
+専用画面には、履歴API（`/api/history`）を使った気温のグラフが見本として1つあります。
+補給量の計算（水や液肥を何L・何mL足すか）・通知・ほかの項目のグラフと期間の切り替え・作業記録は今後実装します。
 気温・湿度（BME280）・照度（BH1750）・水位の `read()` は `sensors/` にあります。水位は換算表ができるまで仮の式です。センサーの書き方は [センサーのREADME](sensors/README.md) を見てください。

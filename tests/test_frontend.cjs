@@ -28,18 +28,20 @@ function browser(config = {}) {
   const timers = new Map();
   const summary = new Element();
   const status = new Element();
+  const charts = new Element();
   const locations = [];
   let nextTimer = 0;
   const context = vm.createContext({
     window: {
       DASHBOARD_CONFIG: { timezone: "Asia/Tokyo", panelFetchTimeoutSeconds: 10 },
-      HYDROPONICS_CONFIG: { summaryUrl: "/apps/hydroponics/api/summary", refreshSeconds: 60,
+      HYDROPONICS_CONFIG: { summaryUrl: "/apps/hydroponics/api/summary",
+        historyUrl: "/apps/hydroponics/api/history", refreshSeconds: 60,
         fetchTimeoutSeconds: 10, idleReturnSeconds: 0, ...config },
       location: { assign: (url) => locations.push(url) },
     },
     document: {
       createElement: (tag) => new Element(tag), createDocumentFragment: () => new Element("fragment"),
-      getElementById: (id) => id === "summary" ? summary : status,
+      getElementById: (id) => ({ summary, charts })[id] || status,
       addEventListener: (event, callback) => events.set(event, callback),
     },
     AbortController, console: { error() {} },
@@ -50,7 +52,18 @@ function browser(config = {}) {
     vm.runInContext(fs.readFileSync(path.resolve(__dirname, "..", file), "utf8"), context);
   }
   load("apps/hydroponics/static/summary.js");
-  return { context, load, events, timers, summary, status, locations };
+  return { context, load, events, timers, summary, status, charts, locations };
+}
+
+// Chart.js の代役。new Chart(canvas, 設定) で渡された設定を記録する
+function fakeChart() {
+  const created = [];
+  return { created, Chart: function (canvas, config) { created.push({ canvas, config }); } };
+}
+
+// 画面を開いたときの処理（DOMContentLoaded）が、fetch の結果を受け取り終わるまで待つ
+function settle() {
+  return new Promise((resolve) => setImmediate(resolve));
 }
 
 function sample() {
@@ -195,4 +208,57 @@ test("直接専用画面を開いた場合は、自動復帰を設定しない",
   events.get("DOMContentLoaded")();
   assert.ok(![...timers.values()].some((timer) => timer.delay === 180000));
   assert.deepEqual(locations, []);
+});
+
+test("専用画面を開くと、気温の24時間の履歴をグラフにする", async () => {
+  const { context, load, events, charts } = browser();
+  const { created, Chart } = fakeChart();
+  context.window.Chart = Chart;
+  const urls = [];
+  const points = [{ t: "2026-12-15T09:00:00+09:00", v: 18.4 }, { t: "2026-12-15T09:05:00+09:00", v: 18.6 }];
+  context.fetch = async (url) => {
+    urls.push(url);
+    return { ok: true, json: async () => url.includes("/history") ? points : sample() };
+  };
+  load("apps/hydroponics/static/app.js");
+  events.get("DOMContentLoaded")();
+  await settle();
+  assert.ok(urls.includes("/apps/hydroponics/api/history?metric=air_temp&hours=24"));
+  assert.match(charts.textContent, /気温（24時間）/);
+  assert.equal(created.length, 1);
+  const { config } = created[0];
+  assert.equal(config.type, "line");
+  assert.equal(config.options.scales.x.type, "time");
+  assert.deepEqual([...config.data.datasets[0].data].map((p) => [p.x, p.y]), [
+    [Date.parse("2026-12-15T09:00:00+09:00"), 18.4], [Date.parse("2026-12-15T09:05:00+09:00"), 18.6],
+  ]);
+});
+
+test("まだ値がない項目は、空のグラフではなく案内を出す", async () => {
+  const { context, load, charts } = browser();
+  const { created, Chart } = fakeChart();
+  context.window.Chart = Chart;
+  context.fetch = async () => ({ ok: true, json: async () => [] });
+  load("apps/hydroponics/static/app.js");
+  await context.showChart("water_temp", "液温", "℃");
+  assert.equal(created.length, 0);
+  assert.match(charts.textContent, /液温（24時間）/);
+  assert.match(charts.textContent, /まだデータがありません/);
+});
+
+test("履歴を取得できないときや、Chart.jsを読み込めなかったときも、止まらずに案内を出す", async () => {
+  const { context, load, charts } = browser();
+  load("apps/hydroponics/static/app.js");
+  // 履歴APIが失敗したとき
+  context.window.Chart = fakeChart().Chart;
+  context.fetch = async () => ({ ok: false, status: 503 });
+  await context.showChart("air_temp", "気温", "℃");
+  assert.match(charts.textContent, /グラフを表示できません/);
+  // CDNに届かず Chart.js がないとき（要約の表示は summary.js だけで動くので、そちらは止まらない）
+  delete context.window.Chart;
+  context.fetch = async () => ({ ok: true, json: async () => [{ t: "2026-12-15T09:00:00+09:00", v: 18.4 }] });
+  const before = charts.children.length;
+  await context.showChart("humidity", "湿度", "%");
+  assert.equal(charts.children.length, before + 1);
+  assert.match(charts.children.at(-1).textContent, /グラフを表示できません/);
 });

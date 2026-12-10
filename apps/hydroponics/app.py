@@ -1,13 +1,19 @@
 # このファイルの役割：
-#   水耕栽培の専用画面と、ダッシュボード向けの要約APIを提供します。
+#   水耕栽培の専用画面と、ダッシュボード向けの要約API、グラフ用の履歴APIを提供します。
 #   単体で動かすときは、ルートで `python -m apps.hydroponics.app` を実行します。
+
+from contextlib import closing
+from datetime import datetime, timedelta
 
 from flask import Flask, jsonify, render_template, request, url_for
 
-from . import config, summary
+from . import config, db, judge, summary
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
+
+# 履歴APIで、計測した値をそのまま返す最長の期間（時間）。これより長い期間と全期間は1時間ごとの平均にする（仕様書の第10章）
+RAW_HISTORY_MAX_HOURS = 168
 
 
 @app.route("/")
@@ -18,6 +24,7 @@ def index():
     dashboard_url = config.DASHBOARD_URL or ("/" if request.script_root else None)
     js_config = {
         "summaryUrl": url_for("api_summary"),
+        "historyUrl": url_for("api_history"),
         "refreshSeconds": config.SUMMARY_REFRESH_SECONDS,
         "fetchTimeoutSeconds": config.FETCH_TIMEOUT_SECONDS,
         "dashboardUrl": dashboard_url,
@@ -40,6 +47,29 @@ def api_summary():
     except Exception:
         app.logger.exception("水耕栽培の表示用データを取得できませんでした")
         return jsonify({"error": "水耕栽培のデータを取得できませんでした"}), 503
+
+
+@app.route("/api/history")
+def api_history():
+    """詳細画面のグラフ用に、1つの項目の履歴を返す。例：/api/history?metric=air_temp&hours=24（hours=0 は全期間）"""
+    metric = request.args.get("metric", "")
+    hours = request.args.get("hours", "24")
+    if not metric:
+        return jsonify({"error": "metric に項目名（例: air_temp）を指定してください"}), 400
+    if not hours.isdigit():
+        return jsonify({"error": "hours は0以上の整数で指定してください"}), 400
+    hours = int(hours)
+    if hours == 0:
+        since = ""
+    else:
+        since = (datetime.now(judge.JST).replace(microsecond=0) - timedelta(hours=hours)).isoformat()
+    try:
+        with closing(db.connect()) as conn:
+            points = db.history(conn, metric, since, hourly=hours == 0 or hours > RAW_HISTORY_MAX_HOURS)
+        return jsonify(points)
+    except Exception:
+        app.logger.exception("水耕栽培の履歴を取得できませんでした")
+        return jsonify({"error": "水耕栽培の履歴を取得できませんでした"}), 503
 
 
 if __name__ == "__main__":

@@ -65,3 +65,25 @@ def latest_readings(conn):
     ).fetchall()
     keys = ("metric", "label", "value", "unit", "measured_at")
     return {row[0]: dict(zip(keys, row)) for row in rows}
+
+
+def history(conn, metric, since, hourly):
+    """1つの項目の値を、古い順に [{"t": 計測時刻, "v": 値}, ...] の形で返す（詳細画面のグラフ用）。
+
+    since は「この時刻から後」を表すISO 8601の文字列。空文字なら全期間（どの時刻の文字列も "" より後ろになるため）。
+    計測時刻はすべて日本時間の同じ形で保存しているので、文字列のまま大小を比べられる。
+    hourly が True なら、1時間ごとの平均にまとめる（点が多すぎるとiPadで重くなるため）。
+    """
+    if hourly:
+        # 計測時刻の先頭13文字（例: 2026-11-02T14）が同じ行を、同じ1時間として平均する
+        sql = (
+            "SELECT substr(measured_at, 1, 13) || ':00:00+09:00' AS hour, AVG(value)"
+            " FROM sensor_readings WHERE metric = ? AND measured_at >= ?"
+            " GROUP BY hour ORDER BY hour"
+        )
+    else:
+        sql = (
+            "SELECT measured_at, value FROM sensor_readings"
+            " WHERE metric = ? AND measured_at >= ? ORDER BY measured_at, id"
+        )
+    return [{"t": t, "v": v} for t, v in conn.execute(sql, (metric, since))]
