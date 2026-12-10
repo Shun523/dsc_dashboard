@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1000" viewBox="0 0 1100 1000" font-family="-apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif">
+<rect width="1100" height="1000" fill="#ffffff"/>
+<text x="40" y="46" font-size="26" text-anchor="start" font-weight="bold" fill="#212121">水耕栽培センサーの配線図</text>
+<text x="40" y="74" font-size="14" text-anchor="start" font-weight="normal" fill="#5f6368">温湿度・照度・水温・水位・EC をすべてつなぐ場合（Raspberry Pi 3 Model A+。センサーの電源はすべて 3.3V）</text>
+<polyline points="230,140 1070,140 1070,790 250,790" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="230,170 1050,170 1050,760 250,760" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="230,200 860,200" fill="none" stroke="#1565c0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="230,230 860,230" fill="none" stroke="#ef6c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="868" y="204" font-size="12" text-anchor="start" font-weight="normal" fill="#1565c0">SDA</text>
+<text x="868" y="234" font-size="12" text-anchor="start" font-weight="normal" fill="#ef6c00">SCL</text>
+<text x="880" y="134" font-size="12" text-anchor="start" font-weight="normal" fill="#d32f2f">3.3V（＋の列）</text>
+<text x="880" y="164" font-size="12" text-anchor="start" font-weight="normal" fill="#212121">GND（−の列）</text>
+<text x="1040" y="754" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">GND（−の列）</text>
+<text x="1060" y="808" font-size="12" text-anchor="end" font-weight="normal" fill="#d32f2f">3.3V（＋の列）</text>
+<rect x="30" y="110" width="200" height="450" rx="8" fill="#e8f5e9" stroke="#43a047" stroke-width="1.5"/>
+<text x="130" y="330" font-size="17" text-anchor="middle" font-weight="bold" fill="#212121">Raspberry Pi</text>
+<text x="130" y="352" font-size="15" text-anchor="middle" font-weight="normal" fill="#212121">3 Model A+</text>
+<text x="130" y="385" font-size="12" text-anchor="middle" font-weight="normal" fill="#5f6368">40ピンヘッダーのうち</text>
+<text x="130" y="402" font-size="12" text-anchor="middle" font-weight="normal" fill="#5f6368">使うピンだけを表示</text>
+<text x="216" y="144" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">1番　3.3V</text>
+<rect x="223" y="133" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<text x="216" y="174" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">6番　GND</text>
+<rect x="223" y="163" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<text x="216" y="204" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">3番　GPIO2（SDA）</text>
+<rect x="223" y="193" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<text x="216" y="234" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">5番　GPIO3（SCL）</text>
+<rect x="223" y="223" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<text x="216" y="474" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">11番　GPIO17</text>
+<rect x="223" y="463" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<text x="216" y="524" font-size="12" text-anchor="end" font-weight="normal" fill="#212121">7番　GPIO4</text>
+<rect x="223" y="513" width="14" height="14" fill="#fdd835" stroke="#757575"/>
+<rect x="290" y="280" width="150" height="100" rx="8" fill="#fafafa" stroke="#9e9e9e" stroke-width="1.5"/>
+<polyline points="310,280 310,140" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310" cy="140" r="4.5" fill="#d32f2f"/>
+<circle cx="310" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="310" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">VCC</text>
+<polyline points="340,280 340,170" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="340" cy="170" r="4.5" fill="#212121"/>
+<circle cx="340" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="340" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">GND</text>
+<polyline points="370,280 370,230" fill="none" stroke="#ef6c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="370" cy="230" r="4.5" fill="#ef6c00"/>
+<circle cx="370" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="370" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SCL</text>
+<polyline points="400,280 400,200" fill="none" stroke="#1565c0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="200" r="4.5" fill="#1565c0"/>
+<circle cx="400" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="400" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SDA</text>
+<text x="365.0" y="326" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">BME280</text>
+<text x="365.0" y="345" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">気温・湿度</text>
+<text x="365.0" y="363" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">I2C 0x76</text>
+<rect x="490" y="280" width="170" height="100" rx="8" fill="#fafafa" stroke="#9e9e9e" stroke-width="1.5"/>
+<polyline points="510,280 510,140" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="510" cy="140" r="4.5" fill="#d32f2f"/>
+<circle cx="510" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="510" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">VCC</text>
+<polyline points="540,280 540,170" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="170" r="4.5" fill="#212121"/>
+<circle cx="540" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="540" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">GND</text>
+<polyline points="570,280 570,230" fill="none" stroke="#ef6c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="570" cy="230" r="4.5" fill="#ef6c00"/>
+<circle cx="570" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="570" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SCL</text>
+<polyline points="600,280 600,200" fill="none" stroke="#1565c0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="600" cy="200" r="4.5" fill="#1565c0"/>
+<circle cx="600" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="600" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SDA</text>
+<polyline points="630,280 630,170" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="630" cy="170" r="4.5" fill="#212121"/>
+<circle cx="630" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="630" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">ADDR</text>
+<text x="575.0" y="326" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">BH1750</text>
+<text x="575.0" y="345" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">照度</text>
+<text x="575.0" y="363" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">I2C 0x23（ADDRはGND）</text>
+<rect x="710" y="280" width="280" height="120" rx="8" fill="#fafafa" stroke="#9e9e9e" stroke-width="1.5"/>
+<polyline points="730,280 730,140" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="730" cy="140" r="4.5" fill="#d32f2f"/>
+<circle cx="730" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="730" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">VDD</text>
+<polyline points="760,280 760,170" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="170" r="4.5" fill="#212121"/>
+<circle cx="760" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="760" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">GND</text>
+<polyline points="790,280 790,230" fill="none" stroke="#ef6c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="790" cy="230" r="4.5" fill="#ef6c00"/>
+<circle cx="790" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="790" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SCL</text>
+<polyline points="820,280 820,200" fill="none" stroke="#1565c0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="200" r="4.5" fill="#1565c0"/>
+<circle cx="820" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="820" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">SDA</text>
+<polyline points="850,280 850,170" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="850" cy="170" r="4.5" fill="#212121"/>
+<circle cx="850" cy="280" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="850" y="298" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">ADDR</text>
+<text x="850.0" y="326" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">ADS1115</text>
+<text x="850.0" y="345" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">アナログ→デジタル変換</text>
+<text x="850.0" y="363" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">I2C 0x48（ADDRはGND）・ゲイン ±4.096V</text>
+<circle cx="750" cy="400" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="750" y="392" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">A0</text>
+<circle cx="820" cy="400" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="820" y="392" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">A1</text>
+<circle cx="890" cy="400" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="890" y="392" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">A2</text>
+<circle cx="960" cy="400" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="960" y="392" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">A3</text>
+<text x="890" y="420" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#757575">pH用・今回は空き</text>
+<text x="960" y="436" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#757575">空き</text>
+<polyline points="230,470 530,470 530,580" fill="none" stroke="#795548" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="230,520 385,520 385,580" fill="none" stroke="#8e24aa" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="262" cy="520" r="4.5" fill="#8e24aa"/>
+<polyline points="262,520 262,606" fill="none" stroke="#8e24aa" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="262,606 270,612 254,624 270,636 254,648 270,660 254,672 262,678" fill="none" stroke="#424242" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="262,678 262,790" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="262" cy="790" r="4.5" fill="#d32f2f"/>
+<text x="250" y="646" font-size="12" text-anchor="end" font-weight="bold" fill="#424242">4.7kΩ</text>
+<path d="M670,580 V440 H744 A6,6 0 0 1 756,440 H820 V400" fill="none" stroke="#2e7d32" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="750,400 750,580" fill="none" stroke="#00897b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="700" y="478" width="100" height="56" rx="6" fill="#fff" stroke="#00897b" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="750" y="501" font-size="12" text-anchor="middle" font-weight="bold" fill="#00897b">分圧回路</text>
+<text x="750" y="520" font-size="11" text-anchor="middle" font-weight="normal" fill="#00897b">必要なときだけ</text>
+<rect x="310" y="580" width="150" height="110" rx="8" fill="#e0f7fa" stroke="#4dd0e1" stroke-width="1.5"/>
+<circle cx="385" cy="580" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="385" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">DATA（黄）</text>
+<polyline points="345,690 345,790" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="345" cy="790" r="4.5" fill="#d32f2f"/>
+<circle cx="345" cy="690" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="345" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">VDD（赤）</text>
+<polyline points="425,690 425,760" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="425" cy="760" r="4.5" fill="#212121"/>
+<circle cx="425" cy="690" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="425" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">GND（黒）</text>
+<text x="385.0" y="624" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">DS18B20</text>
+<text x="385.0" y="643" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">液温・防水型</text>
+<text x="385.0" y="660" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">1-Wire（GPIO4）</text>
+<rect x="500" y="580" width="200" height="110" rx="8" fill="#e0f7fa" stroke="#4dd0e1" stroke-width="1.5"/>
+<circle cx="530" cy="580" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="530" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">＋</text>
+<circle cx="670" cy="580" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="670" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">S</text>
+<polyline points="600,690 600,760" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="600" cy="760" r="4.5" fill="#212121"/>
+<circle cx="600" cy="690" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="600" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">−</text>
+<text x="600.0" y="624" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">水位センサー</text>
+<text x="600.0" y="643" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">抵抗式・ADS1115のA1へ</text>
+<text x="600.0" y="660" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">＋はGPIO17（測るときだけ通電）</text>
+<rect x="730" y="580" width="180" height="110" rx="8" fill="#e0f7fa" stroke="#4dd0e1" stroke-width="1.5"/>
+<circle cx="750" cy="580" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="750" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">OUT</text>
+<polyline points="790,690 790,790" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="790" cy="790" r="4.5" fill="#d32f2f"/>
+<circle cx="790" cy="690" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="790" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">VCC</text>
+<polyline points="870,690 870,760" fill="none" stroke="#212121" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="870" cy="760" r="4.5" fill="#212121"/>
+<circle cx="870" cy="690" r="4" fill="#fff" stroke="#616161" stroke-width="1.5"/>
+<text x="870" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#424242">GND</text>
+<text x="820.0" y="624" font-size="15" text-anchor="middle" font-weight="bold" fill="#212121">ECセンサー</text>
+<text x="820.0" y="643" font-size="12" text-anchor="middle" font-weight="normal" fill="#212121">型番未定・ADS1115のA0へ</text>
+<text x="820.0" y="660" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">出力が3.3Vを超えるなら分圧</text>
+<text x="40" y="852" font-size="14" text-anchor="start" font-weight="bold" fill="#212121">線の色</text>
+<polyline points="40,873 74,873" fill="none" stroke="#d32f2f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84" y="877" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">3.3V（電源）</text>
+<polyline points="40,898 74,898" fill="none" stroke="#212121" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84" y="902" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">GND</text>
+<polyline points="40,923 74,923" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84" y="927" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">SDA（I2C）</text>
+<polyline points="40,948 74,948" fill="none" stroke="#ef6c00" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="84" y="952" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">SCL（I2C）</text>
+<polyline points="290,873 324,873" fill="none" stroke="#8e24aa" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="334" y="877" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">GPIO4（水温のデータ）</text>
+<polyline points="290,898 324,898" fill="none" stroke="#795548" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="334" y="902" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">GPIO17（水位センサーの電源）</text>
+<polyline points="290,923 324,923" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="334" y="927" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">水位の信号（→A1）</text>
+<polyline points="290,948 324,948" fill="none" stroke="#00897b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="334" y="952" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">ECの信号（→A0）</text>
+<text x="560" y="852" font-size="14" text-anchor="start" font-weight="bold" fill="#212121">注意</text>
+<text x="560" y="877" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">・配線を変えるときは、必ずラズパイの電源を切る</text>
+<text x="560" y="901" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">・センサーの電源はすべて3.3V。5Vのピン（2番・4番）は使わない</text>
+<text x="560" y="925" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">・●のところでつながる。●のない交差はつながっていない</text>
+<text x="560" y="949" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">・右端の縦の線は、ブレッドボードの上下の電源列をつなぐ線</text>
+<text x="560" y="973" font-size="13" text-anchor="start" font-weight="normal" fill="#212121">・配線後に i2cdetect -y 1 で 23・48・76 が出ればI2Cは正常</text>
+</svg>
