@@ -24,7 +24,7 @@
 | `bme280.py` | BME280 | `air_temp`、`humidity` | 気温、湿度 | ℃、% |
 | `bh1750.py` | BH1750 | `light` | 照度 | lx |
 | `water_level.py` | アナログ水位センサー＋ADS1115 | `water_level` | 水位 | cm |
-| `water_temp.py`（センサー未確保） | DS18B20 | `water_temp` | 液温 | ℃ |
+| `water_temp.py` | DS18B20 | `water_temp` | 液温 | ℃ |
 | `ec.py`（センサー未確保） | 未定 | `ec` | EC | mS/cm |
 
 ## 動作確認
@@ -100,4 +100,5 @@ python -m apps.hydroponics.sensors.bme280
 - 型番：
 - 配線（写真）：データ線は GPIO4（物理ピン7）。データ線と3.3Vの間に4.7kΩの抵抗を入れる
 - 準備：`sudo raspi-config` の「Interface Options」→「1-Wire」を有効にして再起動する。`ls /sys/bus/w1/devices/` で `28-` で始まる名前が出ればつながっている
-- 動作確認の手順：
+- 動作確認の手順：`cat /sys/bus/w1/devices/28-*/w1_slave` で、1行目の最後が `YES`、2行目に `t=23125` のような値が出ることを確かめる。そのあとリポジトリのルートで `.venv/bin/python -m apps.hydroponics.sensors.water_temp` を実行し、液温（℃）が出れば完了
+- 注意：85℃と出るのは、電源を入れた直後などにセンサーが返す初期値で、`read()` は読み取り失敗として扱う。続くときは配線と4.7kΩの抵抗を確認する
