@@ -14,8 +14,12 @@ class Element {
     this.classes = new Set();
     this.classList = {
       add: (value) => this.classes.add(value), remove: (value) => this.classes.delete(value),
+      toggle: (value, force) => force ? this.classes.add(value) : this.classes.delete(value),
+      contains: (value) => this.classes.has(value),
     };
+    this.listeners = {};
   }
+  addEventListener(event, callback) { this.listeners[event] = callback; }
   set textContent(value) { this.text = String(value); this.children = []; }
   get textContent() { return (this.text || "") + this.children.map((child) => child.textContent).join(" "); }
   set innerHTML(value) { throw new Error("APIのデータをHTMLとして扱ってはいけません"); }
@@ -261,4 +265,113 @@ test("履歴を取得できないときや、Chart.jsを読み込めなかった
   await context.showChart("humidity", "湿度", "%");
   assert.equal(charts.children.length, before + 1);
   assert.match(charts.children.at(-1).textContent, /グラフを表示できません/);
+});
+
+// ダッシュボードを、決めた時刻に開いたことにする（夜間 22:00〜07:00、一時復帰 5分）。
+// advance(秒) で時刻を進めて時計の処理を動かし、touch() で画面を触ったことにする。
+function dashboardAt(isoTime, config = {}) {
+  const { context, load, events } = browser();
+  Object.assign(context.window.DASHBOARD_CONFIG,
+    { nightStart: "22:00", nightEnd: "07:00", nightWakeSeconds: 300, ...config });
+  let now = Date.parse(isoTime);
+  context.Date = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  };
+  const body = new Element("body");
+  const nightScreen = new Element();
+  Object.assign(context.document, {
+    body, querySelectorAll: () => [],
+    querySelector: (selector) => selector === ".night-screen" ? nightScreen : null,
+  });
+  load("apps/dashboard/static/dashboard.js");
+  events.get("DOMContentLoaded")();
+  return {
+    isNight: () => body.classes.has("night"),
+    advance: (seconds) => { now += seconds * 1000; context.updateClock(); },
+    touch: (eventName = "pointerdown") => events.get(eventName)(),
+    tapNightScreen: () => nightScreen.listeners.click(),
+  };
+}
+
+test("夜間表示は黒い画面のタップで通常の画面に戻り、操作がないまま5分たつと夜間表示に戻る", () => {
+  const screen = dashboardAt("2026-12-11T23:00:00+09:00");
+  assert.ok(screen.isNight());
+  screen.tapNightScreen();
+  assert.ok(!screen.isNight());
+  screen.advance(299);
+  assert.ok(!screen.isNight());
+  screen.advance(1);
+  assert.ok(screen.isNight());
+});
+
+for (const eventName of ["pointerdown", "pointermove", "keydown", "scroll"]) {
+  test("夜間の一時復帰中は " + eventName + " のたびに5分を数え直す", () => {
+    const screen = dashboardAt("2026-12-11T23:00:00+09:00");
+    screen.tapNightScreen();
+    screen.advance(240);
+    screen.touch(eventName);
+    screen.advance(240);
+    assert.ok(!screen.isNight());
+    screen.advance(60);
+    assert.ok(screen.isNight());
+  });
+}
+
+test("夜間表示が出ている間は、タップ以外の操作では通常の画面に戻らない", () => {
+  const screen = dashboardAt("2026-12-11T23:00:00+09:00");
+  for (const eventName of ["pointerdown", "pointermove", "keydown", "scroll"]) {
+    screen.touch(eventName);
+  }
+  screen.advance(1);
+  assert.ok(screen.isNight());
+});
+
+test("22:00の直前に触っていたら、最後に触ってから5分たつまで夜間表示にしない", () => {
+  const screen = dashboardAt("2026-12-11T21:58:00+09:00");
+  assert.ok(!screen.isNight());
+  screen.touch();
+  screen.advance(120); // 22:00
+  assert.ok(!screen.isNight());
+  screen.advance(180); // 22:03（触ってから5分）
+  assert.ok(screen.isNight());
+});
+
+test("朝7:00になったら、触らなくても通常の画面に戻る", () => {
+  const screen = dashboardAt("2026-12-12T06:59:00+09:00");
+  assert.ok(screen.isNight());
+  screen.advance(60);
+  assert.ok(!screen.isNight());
+});
+
+test("昼間は、操作がないまま5分以上たっても通常の画面を保つ", () => {
+  const screen = dashboardAt("2026-12-11T14:00:00+09:00");
+  assert.ok(!screen.isNight());
+  screen.touch();
+  screen.advance(600);
+  assert.ok(!screen.isNight());
+});
+
+test("操作せず22:00になったら夜間表示に切り替わる", () => {
+  const screen = dashboardAt("2026-12-11T21:59:00+09:00");
+  assert.ok(!screen.isNight());
+  screen.advance(60);
+  assert.ok(screen.isNight());
+});
+
+test("夜間に開き直したら、一時復帰の状態を引き継がず黒い画面から始まる", () => {
+  const screen = dashboardAt("2026-12-11T23:00:00+09:00");
+  screen.tapNightScreen();
+  assert.ok(!screen.isNight());
+  const reopened = dashboardAt("2026-12-11T23:00:01+09:00");
+  assert.ok(reopened.isNight());
+});
+
+test("夜間表示へ戻る待ち時間を設定で変更できる", () => {
+  const screen = dashboardAt("2026-12-11T23:00:00+09:00", { nightWakeSeconds: 15 });
+  screen.tapNightScreen();
+  screen.advance(14);
+  assert.ok(!screen.isNight());
+  screen.advance(1);
+  assert.ok(screen.isNight());
 });

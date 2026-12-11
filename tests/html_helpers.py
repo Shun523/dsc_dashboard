@@ -20,4 +20,6 @@ def hydro_js_config(html):
     return json.loads(match.group(1))
 
 
-
+def dashboard_js_config(html):
+    match = re.search(r"window.DASHBOARD_CONFIG = (.*);$", html, re.M)
+    return json.loads(match.group(1))
