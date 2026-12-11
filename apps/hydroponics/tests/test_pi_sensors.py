@@ -27,6 +27,9 @@ def fake_module(monkeypatch, name, **attrs):
 
 
 def install_bh1750(monkeypatch, broken):
+    # 命令・待ち・読み取りの順番を記録する
+    calls = []
+
     class SMBus:
         def __init__(self, port):
             pass
@@ -37,13 +40,20 @@ def install_bh1750(monkeypatch, broken):
         def __exit__(self, *exc):
             return False
 
+        def write_byte(self, address, value):
+            if broken:
+                raise OSError("I2Cの応答がない")
+            calls.append(("write", value))
+
         def read_i2c_block_data(self, address, command, length):
             if broken:
                 raise OSError("I2Cの応答がない")
+            calls.append(("read", command))
             return [0x01, 0x90]
 
     fake_module(monkeypatch, "smbus2", SMBus=SMBus)
-    return None
+    monkeypatch.setattr(time, "sleep", lambda seconds: calls.append(("sleep", seconds)))
+    return calls
 
 
 def install_bme280(monkeypatch, broken):
@@ -127,6 +137,16 @@ def test_check_command_prints_the_values(monkeypatch, capsys, name):
     output = capsys.readouterr().out
     for metric in EXPECTED[name]:
         assert metric in output
+
+
+def test_bh1750_waits_for_the_measurement_before_reading(monkeypatch):
+    # 電源を入れた直後の BH1750 は測っておらず、すぐに読むと 0 が返る（2026-12-11 にラズパイで確認）。
+    # 測り始めの命令を送ってから、1回分の測定（高分解能モードで最大180ms）を待って読む
+    calls = install_bh1750(monkeypatch, broken=False)
+    sensor_module("bh1750").read()
+    assert [name for name, _ in calls] == ["write", "sleep", "read"]
+    assert calls[0][1] == 0x10
+    assert calls[1][1] >= 0.18
 
 
 @pytest.mark.parametrize("broken", [False, True])

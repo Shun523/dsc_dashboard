@@ -47,7 +47,7 @@ python -m apps.hydroponics.collect --sensor bh1750  # 1つだけ測る
 ### ラズパイで5分ごとに動かす
 
 `deploy/hydroponics_crontab.txt` を cron に登録します。
-リポジトリが `/home/pi/dsc_dashboard` 以外にある場合は、先にファイルの中のパスを書き換えてください。
+リポジトリが `/home/admin/dsc_dashboard` 以外にある場合は、先にファイルの中のパスを書き換えてください。
 
 ```bash
 crontab apps/hydroponics/deploy/hydroponics_crontab.txt  # そのユーザーの cron の設定が、このファイルの中身で置き換わる

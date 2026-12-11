@@ -191,7 +191,7 @@ NOTION_DATE_PROPERTY = "日付"
 部室のラズパイ（Raspberry Pi 3 Model A+）で、Webサーバーが自動で立ち上がるようにするまでの手順です。
 共用のラズパイでの作業と配線は、Pi基盤担当が行うか立ち会います。
 
-ここでは、ユーザー名を `pi`、リポジトリの場所を `/home/pi/dsc_dashboard` にします。
+ここでは、ユーザー名を `admin`、リポジトリの場所を `/home/admin/dsc_dashboard` にします。
 これを変えると、`deploy/dashboard.service` と水耕栽培の cron の設定（`apps/hydroponics/deploy/hydroponics_crontab.txt`）のパスも書き換えが必要になります。
 
 ### 用意するもの
@@ -213,7 +213,7 @@ Pi 3A+ には有線LANの差し込み口がありません。Wi-Fiの設定は�
    | 項目 | 値 |
    | --- | --- |
    | ホスト名 | 例：`dsc-pi`（iPadからは `http://dsc-pi.local:8000/` で開くことになります） |
-   | ユーザー名とパスワード | ユーザー名は `pi`。パスワードは部内で決めて、Pi基盤担当が管理します |
+   | ユーザー名とパスワード | ユーザー名は `admin`。パスワードは部内で決めて、Pi基盤担当が管理します |
    | Wi-Fi | 部室のWi-FiのSSIDとパスワード。国は `JP` |
    | ロケール | タイムゾーンは `Asia/Tokyo` |
    | SSH | 有効にする（パスワード認証） |
@@ -225,7 +225,7 @@ Pi 3A+ には有線LANの差し込み口がありません。Wi-Fiの設定は�
 同じWi-Fiにつないだ自分のPCから、ラズパイにログインします（WindowsはPowerShellで同じコマンドが使えます）。
 
 ```bash
-ssh pi@dsc-pi.local
+ssh admin@dsc-pi.local
 ```
 
 ラズパイで、次を順に実行します。

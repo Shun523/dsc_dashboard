@@ -7,15 +7,21 @@
 def read():
     """照度センサーから明るさを読み取る"""
     #ライブラリ読み込み
+    import time
+
     import smbus2
 
     # センサーの設定（アドレスと指示）
     address = 0x23
-    command = 0x10
+    command = 0x10  # 高分解能モードで測り続ける
 
     try:
         # センサーと通信する
         with smbus2.SMBus(1) as bus:
+            # 電源を入れた直後は測っていないので、すぐに読むと 0 が返る。
+            # 測り始めの命令を送り、1回分の測定（最大180ms）が終わるまで待ってから読む
+            bus.write_byte(address, command)
+            time.sleep(0.2)
             data = bus.read_i2c_block_data(address, command, 2)
 
         # 2つのデータを1つにまとめる
