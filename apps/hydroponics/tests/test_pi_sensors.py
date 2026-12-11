@@ -140,3 +140,22 @@ def test_water_level_reads_a1_and_always_turns_the_power_off(monkeypatch, broken
     assert record["pins"] == ["A1"]
     assert record["power"][0] == 1
     assert record["power"][-1] == 0
+
+
+def test_registered_pi_sensors_match_the_expected_metrics(monkeypatch):
+    # ラズパイで PI_SENSORS に登録したセンサーの項目は、「5分ごとに届くはず」の項目（HYDRO_EXPECTED_METRICS）にも入れる。
+    # 片方だけに足すと、値が届かなくなっても欠測と気づけない（または、読んでいない項目をずっと欠測と表示する）
+    from apps.hydroponics import config, sensors
+
+    metrics_of = {name: list(metrics) for name, metrics in EXPECTED.items()}
+    metrics_of["water_temp"] = ["water_temp"]
+    monkeypatch.setenv("HYDRO_USE_DUMMY", "false")
+    try:
+        importlib.reload(config)
+        registered = [m for sensor in sensors.PI_SENSORS for m in metrics_of[sensor.__name__.rsplit(".", 1)[-1]]]
+        assert sorted(config.HYDRO_EXPECTED_METRICS) == sorted(registered)
+        # 水温は、ラズパイで値が出ることを確かめたので登録する（2026-12-11）
+        assert "water_temp" in registered
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)

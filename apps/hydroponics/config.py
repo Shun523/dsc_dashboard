@@ -44,7 +44,7 @@ HYDRO_METRICS = {
     "ec": {"label": "EC", "unit": "mS/cm"},
 }
 # 5分ごとに届くはずの項目。値が届かなければ「欠測」にする。センサーを PI_SENSORS に登録したら足す
-HYDRO_EXPECTED_METRICS = list(HYDRO_METRICS) if HYDRO_USE_DUMMY else ["air_temp", "humidity", "light"]
+HYDRO_EXPECTED_METRICS = list(HYDRO_METRICS) if HYDRO_USE_DUMMY else ["air_temp", "humidity", "light", "water_temp"]
 # 手で間欠測定する項目（ECの電極を入れっぱなしにできない場合など）。欠測の判定を時間単位にする
 HYDRO_MANUAL_METRICS = []
 HYDRO_STALE_MINUTES = 15
