@@ -5,14 +5,47 @@
 
 
 def read():
-    """照度を測って、値のリストを返す。読み取りに失敗したら例外を投げる。"""
-    # TODO：ここに BH1750 から値を読む処理を書き、下の raise の行を消す。
-    #       センサー用ライブラリの import も、この関数の中に書く。
-    raise NotImplementedError("bh1750.read() はまだ書かれていません")
-    # 読めたら、次の形で返す：
-    # return [
-    #     {"metric": "light", "label": "照度", "value": lux, "unit": "lx"},
-    # ]
+    """照度センサーから明るさを読み取る"""
+    #ライブラリ読み込み
+    import time
+
+    import smbus2
+
+    # センサーの設定（アドレスと指示）
+    address = 0x23
+    command = 0x10  # 高分解能モードで測り続ける
+
+    try:
+        # センサーと通信する
+        with smbus2.SMBus(1) as bus:
+            # 電源を入れた直後は測っていないので、すぐに読むと 0 が返る。
+            # 測り始めの命令を送り、1回分の測定（最大180ms）が終わるまで待ってから読む
+            bus.write_byte(address, command)
+            time.sleep(0.2)
+            data = bus.read_i2c_block_data(address, command, 2)
+
+        # 2つのデータを1つにまとめる
+        high = data[0]
+        low = data[1]
+        raw_value = high * 256 + low
+
+        # 照度に変換する
+        light = round(raw_value / 1.2, 2)
+
+    except Exception as e:
+        raise RuntimeError(
+            f"照度センサーの読み取りに失敗しました: {e}"
+        )
+
+    # 測定結果を返す
+    return [
+        {
+            "metric": "light",
+            "label": "照度",
+            "value": light,
+            "unit": "lx",
+        }
+    ]
 
 
 if __name__ == "__main__":

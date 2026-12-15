@@ -54,6 +54,7 @@ Notionが未設定でも、両方のアプリを開けます。
 | `http://127.0.0.1:8000/` | ダッシュボード |
 | `http://127.0.0.1:8000/apps/hydroponics/` | 水耕栽培アプリ |
 | `http://127.0.0.1:8000/apps/hydroponics/api/summary` | 水耕栽培の要約JSON |
+| `http://127.0.0.1:8000/apps/hydroponics/api/history?metric=air_temp&hours=24` | 水耕栽培の履歴JSON（グラフ用） |
 
 ダッシュボードの水耕栽培パネルを押すと、同じタブで専用画面を開きます。
 専用画面の「ダッシュボードに戻る」で戻れます。
@@ -77,6 +78,9 @@ python -m apps.hydroponics.app  # 水耕栽培だけ（ポート8001）
 waitress-serve --host=0.0.0.0 --port=8000 app:application
 ```
 
+ラズパイでは、このコマンドを systemd で自動起動し、水耕栽培の収集を cron で5分ごとに動かします。
+OSの書き込みからの手順は、[ダッシュボードのREADME](apps/dashboard/README.md) の「3. ラズパイへの設置」を見てください。
+
 共通の入口は、[Flaskのアプリ振り分け](https://flask.palletsprojects.com/en/stable/patterns/appdispatch/)を使います。
 1つのWebサーバー内で、URLごとに独立したFlaskアプリへ振り分けます。
 ブラウザからは同じサイトなので、iPadでもPCでも同じURLでAPIと専用画面を開けます。
@@ -84,15 +88,15 @@ waitress-serve --host=0.0.0.0 --port=8000 app:application
 
 ## 現在の実装範囲
 
-- ダッシュボードの時計・夜間表示・Notionカレンダー。
+- ダッシュボードの時計・夜間表示・Notionカレンダー。夜間表示はタップで一時復帰し、操作がないまま5分たつと戻る。
 - 水耕栽培の要約パネル、専用画面への遷移、戻る操作。
 - 両画面が共用する要約APIと表示部品。1分ごとに取得し、失敗時は前回の表示を残す。
-- センサー3種類の `read()` のひな形。
+- センサー4種類（BME280・BH1750・水位・DS18B20）の `read()` と、開発用のダミーセンサー。水位は換算表ができるまで仮の式で、まだ `PI_SENSORS` に登録していない。ラズパイでは、気温・湿度（BME280）・照度（BH1750）・水温（DS18B20）を `PI_SENSORS` に登録している。
+- 水耕栽培のセンサー値の収集とDBへの保存（`apps/hydroponics/collect.py`）。
+- 水耕栽培の判定（`apps/hydroponics/judge.py`）。要約APIはDBの最新の値と判定の結果を返す。
+- 水耕栽培の履歴API（`/apps/hydroponics/api/history`）と、専用画面の気温のグラフ（見本。Chart.js）。
 
-水耕栽培の収集・DB・判定・通知・グラフは未実装です。
-現在の要約APIは「未計測」を返します。実データに接続する際は
-`apps/hydroponics/summary.py` の `get_summary()` を実装してください。
-ダッシュボード側のデータ取得処理を変更する必要はありません。
+水耕栽培の補給量の計算・通知、気温以外のグラフは未実装です。
 
 ## アプリを追加する
 

@@ -273,6 +273,8 @@ body.night .night-screen {
   color: var(--color-night-text);
   font-size: 10vw;
   font-variant-numeric: tabular-nums;
+  /* タップで通常の画面に戻せることを示す。iPadのSafariがこの要素へのタップを取りこぼさないようにする役目もある */
+  cursor: pointer;
 }
 
 /* ===== スマホなど、幅が狭い（または高さが低い）画面 ===== */

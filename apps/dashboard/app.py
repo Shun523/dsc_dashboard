@@ -44,6 +44,7 @@ def index():
         "timezone": config.TIMEZONE,
         "nightStart": config.NIGHT_START,
         "nightEnd": config.NIGHT_END,
+        "nightWakeSeconds": config.NIGHT_WAKE_SECONDS,
         "panelRefreshSeconds": config.PANEL_REFRESH_SECONDS,
         "panelFetchTimeoutSeconds": config.PANEL_FETCH_TIMEOUT_SECONDS,
         "calendarRefreshSeconds": config.CALENDAR_REFRESH_SECONDS,

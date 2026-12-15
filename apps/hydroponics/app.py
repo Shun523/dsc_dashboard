@@ -1,17 +1,19 @@
 # このファイルの役割：
-#   水耕栽培の専用画面と、ダッシュボード向けの要約APIを提供します。
+#   水耕栽培の専用画面と、ダッシュボード向けの要約API、グラフ用の履歴APIを提供します。
 #   単体で動かすときは、ルートで `python -m apps.hydroponics.app` を実行します。
 
-import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from flask import Flask, jsonify, render_template, request, url_for
 
-from . import config, summary
+from . import config, db, judge, summary
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
+
+# 履歴APIで、計測した値をそのまま返す最長の期間（時間）。これより長い期間と全期間は1時間ごとの平均にする（仕様書の第10章）
+RAW_HISTORY_MAX_HOURS = 168
 
 
 @app.route("/")
@@ -49,38 +51,25 @@ def api_summary():
 
 @app.route("/api/history")
 def api_history():
-    """気温の履歴を指定期間で返す。"""
-    metric = request.args.get("metric", "air_temp")
-    if metric != "air_temp":
-        return jsonify({"error": "この画面では air_temp の履歴だけ取得できます"}), 400
+    """詳細画面のグラフ用に、1つの項目の履歴を返す。例：/api/history?metric=air_temp&hours=24（hours=0 は全期間）"""
+    metric = request.args.get("metric", "")
+    hours = request.args.get("hours", "24")
+    if not metric:
+        return jsonify({"error": "metric に項目名（例: air_temp）を指定してください"}), 400
+    if not hours.isdigit():
+        return jsonify({"error": "hours は0以上の整数で指定してください"}), 400
+    hours = int(hours)
+    if hours == 0:
+        since = ""
+    else:
+        since = (datetime.now(judge.JST).replace(microsecond=0) - timedelta(hours=hours)).isoformat()
     try:
-        hours = int(request.args.get("hours", "24"))
-    except ValueError:
-        return jsonify({"error": "hours は24または168を指定してください"}), 400
-    if hours not in (24, 168):
-        return jsonify({"error": "hours は24または168を指定してください"}), 400
-
-    db_path = config.BASE_DIR / "data" / "hydroponics.db"
-    if not db_path.exists():
-        return jsonify([])
-    try:
-        since = (datetime.now(ZoneInfo("Asia/Tokyo")) - timedelta(hours=hours)).isoformat(timespec="seconds")
-        with sqlite3.connect(db_path) as db:
-            rows = db.execute(
-                "SELECT measured_at, value FROM sensor_readings "
-                "WHERE metric = ? AND measured_at >= ? ORDER BY measured_at",
-                (metric, since),
-            ).fetchall()
-        return jsonify([{"t": measured_at, "v": value} for measured_at, value in rows])
-    except sqlite3.OperationalError as error:
-        # DBや履歴テーブルがまだ作られていない開発環境では、空のグラフを表示する。
-        if "no such table: sensor_readings" in str(error):
-            return jsonify([])
-        app.logger.exception("気温の履歴を取得できませんでした")
-        return jsonify({"error": "気温の履歴を取得できませんでした"}), 503
+        with closing(db.connect()) as conn:
+            points = db.history(conn, metric, since, hourly=hours == 0 or hours > RAW_HISTORY_MAX_HOURS)
+        return jsonify(points)
     except Exception:
-        app.logger.exception("気温の履歴を取得できませんでした")
-        return jsonify({"error": "気温の履歴を取得できませんでした"}), 503
+        app.logger.exception("水耕栽培の履歴を取得できませんでした")
+        return jsonify({"error": "水耕栽培の履歴を取得できませんでした"}), 503
 
 
 if __name__ == "__main__":

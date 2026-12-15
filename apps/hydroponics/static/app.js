@@ -1,85 +1,24 @@
-// このファイルの役割：専用画面の定期更新と、ダッシュボードから開いたときの自動復帰です。
+// このファイルの役割：専用画面の定期更新・項目ごとのグラフと、ダッシュボードから開いたときの自動復帰です。
 const HYDRO_CONFIG = window.HYDROPONICS_CONFIG;
 let lastSuccess = null;
-let historyHours = 24;
 
-async function refreshAirTemperature() {
-  const status = document.getElementById("history-status");
-  const chart = document.getElementById("air-temp-chart");
-  const params = new URLSearchParams({ metric: "air_temp", hours: String(historyHours) });
+// url からJSONを取得する。fetchTimeoutSeconds 秒たっても応答がなければ失敗にする
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), HYDRO_CONFIG.fetchTimeoutSeconds * 1000);
   try {
-    const response = await fetch(`${HYDRO_CONFIG.historyUrl}?${params}`);
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error("HTTP " + response.status);
-    const points = await response.json();
-    drawAirTemperatureChart(chart, points);
-    status.textContent = points.length ? `${points.length}件の計測値` : "この期間の気温データはありません";
-  } catch (error) {
-    console.error("気温履歴の取得に失敗しました:", error);
-    status.textContent = "気温データを取得できません";
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
   }
-}
-
-function drawAirTemperatureChart(svg, points) {
-  const ns = "http://www.w3.org/2000/svg";
-  const width = 720;
-  const height = 280;
-  const margin = { top: 16, right: 18, bottom: 42, left: 48 };
-  const plotWidth = width - margin.left - margin.right;
-  const plotHeight = height - margin.top - margin.bottom;
-  svg.replaceChildren();
-
-  const add = (tag, attrs, parent = svg) => {
-    const node = document.createElementNS(ns, tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    parent.appendChild(node);
-    return node;
-  };
-  const label = (x, y, value, anchor = "middle") => {
-    const node = add("text", { x, y, "text-anchor": anchor });
-    node.textContent = value;
-  };
-
-  if (!points.length) return;
-  const values = points.map((point) => Number(point.v)).filter(Number.isFinite);
-  if (!values.length) return;
-  const low = Math.floor(Math.min(...values) - 1);
-  const high = Math.ceil(Math.max(...values) + 1);
-  const end = Date.now();
-  const start = end - historyHours * 60 * 60 * 1000;
-  const span = Math.max(end - start, 1);
-  const x = (time) => margin.left + ((Date.parse(time) - start) / span) * plotWidth;
-  const y = (value) => margin.top + ((high - Number(value)) / Math.max(high - low, 1)) * plotHeight;
-
-  for (let i = 0; i <= 4; i += 1) {
-    const value = low + ((high - low) * i) / 4;
-    const py = y(value);
-    add("line", { x1: margin.left, y1: py, x2: width - margin.right, y2: py, class: "chart-grid" });
-    label(margin.left - 8, py + 4, `${value}℃`, "end");
-  }
-  for (let i = 0; i <= 4; i += 1) {
-    const time = new Date(start + (span * i) / 4);
-    const text = historyHours === 24
-      ? time.toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" })
-      : time.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" });
-    const px = margin.left + (plotWidth * i) / 4;
-    add("line", { x1: px, y1: margin.top, x2: px, y2: height - margin.bottom, class: "chart-grid" });
-    label(px, height - 14, text);
-  }
-  const path = points
-    .filter((point) => Number.isFinite(Number(point.v)) && Number.isFinite(Date.parse(point.t)))
-    .map((point, index) => `${index ? "L" : "M"}${x(point.t).toFixed(1)},${y(point.v).toFixed(1)}`)
-    .join(" ");
-  add("path", { d: path, class: "chart-line" });
 }
 
 async function refreshSummary() {
   const status = document.getElementById("update-status");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), HYDRO_CONFIG.fetchTimeoutSeconds * 1000);
   try {
-    const response = await fetch(HYDRO_CONFIG.summaryUrl, { signal: controller.signal });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    window.renderHydroponicsSummary(document.getElementById("summary"), await response.json());
+    window.renderHydroponicsSummary(document.getElementById("summary"), await fetchJson(HYDRO_CONFIG.summaryUrl));
     lastSuccess = new Date().toLocaleTimeString("ja-JP", {
       timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
@@ -89,25 +28,130 @@ async function refreshSummary() {
     console.error("水耕栽培の更新に失敗しました:", error);
     status.textContent = lastSuccess ? "最終更新 " + lastSuccess : "データを取得できません";
     status.classList.add("is-error");
-  } finally {
-    clearTimeout(timeout);
   }
+}
+
+// ---- グラフ（仕様書の第10章）----
+// 今は見本として、気温のグラフを1つだけ出しています。
+// ほかの項目のグラフを足すときは、いちばん下の showChart(...) の行をまねて1行足します。
+
+// グラフで選べる期間。最初は先頭の期間を出す
+//   label：ボタンに出す名前、hours：履歴APIの hours に渡す時間、tick：横軸の目盛りの単位（"hour" は時刻、"day" は日付）
+// 期間を足すときは1行足す（例: { label: "全期間", hours: 0, tick: "day" }）。168時間を超える期間と全期間は1時間ごとの平均になる
+const CHART_PERIODS = [
+  { label: "24時間", hours: 24, tick: "hour" },
+  { label: "1週間", hours: 168, tick: "day" },
+];
+
+// 1つの項目のグラフを、カードにして #charts の最後に足す。見出しの横のボタンで期間を切り替えられる
+//   metric：DBの項目名（例: "air_temp"）、title：見出しに出す名前、unit：縦軸に出す単位
+async function showChart(metric, title, unit) {
+  const card = document.createElement("section");
+  card.className = "hydro-card hydro-chart";
+  const header = document.createElement("div");
+  header.className = "hydro-card-heading";
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  header.appendChild(heading);
+  const periods = document.createElement("div");
+  periods.className = "hydro-chart-periods";
+  periods.setAttribute("role", "group");
+  periods.setAttribute("aria-label", title + "のグラフの期間");
+  header.appendChild(periods);
+  card.appendChild(header);
+  // グラフか案内の文を出す場所。期間を変えるたびに中身を入れ替える
+  const area = document.createElement("div");
+  card.appendChild(area);
+  document.getElementById("charts").appendChild(card);
+
+  const buttons = CHART_PERIODS.map((period) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = period.label;
+    button.addEventListener("click", () => select(period));
+    periods.appendChild(button);
+    return button;
+  });
+  let chart = null; // 今出ているグラフ。描き直す前に消す
+  let latest = 0; // 最後に選んだ回の番号。前に選んだ期間のデータが後から届いても、それでは描かない
+
+  // 選んだ期間のボタンを押された見た目にして、その期間のグラフに描き直す
+  async function select(period) {
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(CHART_PERIODS[i] === period)));
+    const request = ++latest;
+    try {
+      // Chart.js はCDNから読むので、ネットにつながらないときは読み込めていない
+      if (!window.Chart) throw new Error("Chart.js を読み込めませんでした");
+      // 項目名は、記号が混じってもURLが壊れないように encodeURIComponent を通す
+      const points = await fetchJson(
+        HYDRO_CONFIG.historyUrl + "?metric=" + encodeURIComponent(metric) + "&hours=" + period.hours);
+      if (request !== latest) return;
+      clear();
+      if (points.length === 0) {
+        showChartMessage(area, "まだデータがありません");
+        return;
+      }
+      chart = drawChart(area, points, title, unit, period.tick);
+    } catch (error) {
+      if (request !== latest) return;
+      // グラフが出せなくても、要約などほかの表示は止めない
+      console.error(title + "のグラフを表示できませんでした:", error);
+      clear();
+      showChartMessage(area, "グラフを表示できません");
+    }
+  }
+
+  function clear() {
+    if (chart) chart.destroy();
+    chart = null;
+    area.textContent = "";
+  }
+
+  await select(CHART_PERIODS[0]);
+}
+
+// area に折れ線グラフを描く。tick は横軸の目盛りの単位。期間を変えるときに消せるように、Chart.js のグラフを返す
+function drawChart(area, points, title, unit, tick) {
+  const canvas = document.createElement("canvas");
+  area.appendChild(canvas);
+  return new window.Chart(canvas, {
+    type: "line",
+    data: {
+      datasets: [{
+        label: title,
+        // 横軸は計測時刻（ミリ秒にして渡す）、縦軸は値
+        data: points.map((point) => ({ x: Date.parse(point.t), y: point.v })),
+        borderColor: "#1565c0",
+        borderWidth: 2,
+        pointRadius: 0, // 5分ごとの点は数が多いので、点は打たずに線だけにする
+      }],
+    },
+    options: {
+      animation: false, // iPadで重くならないように、描くときの動きを止める
+      plugins: { legend: { display: false } }, // 項目名は見出しにあるので、凡例は出さない
+      scales: {
+        // 横軸を時刻の軸にする（日付アダプターを使う）。時刻は見ている端末の時刻（日本時間）で出る
+        x: { type: "time", time: { unit: tick, displayFormats: { hour: "H:mm", day: "M/d" }, tooltipFormat: "M/d H:mm" } },
+        y: { title: { display: true, text: unit } },
+      },
+    },
+  });
+}
+
+// グラフの代わりに、area に案内の文を出す
+function showChartMessage(area, text) {
+  const message = document.createElement("p");
+  message.className = "hydro-chart-message";
+  message.textContent = text;
+  area.appendChild(message);
 }
 
 document.addEventListener("DOMContentLoaded", function () {
   refreshSummary();
-  refreshAirTemperature();
-  document.querySelectorAll(".history-periods button").forEach((button) => {
-    button.addEventListener("click", () => {
-      historyHours = Number(button.dataset.hours);
-      document.querySelectorAll(".history-periods button").forEach((item) => {
-        item.setAttribute("aria-pressed", String(item === button));
-      });
-      refreshAirTemperature();
-    });
-  });
   setInterval(refreshSummary, HYDRO_CONFIG.refreshSeconds * 1000);
-  setInterval(refreshAirTemperature, HYDRO_CONFIG.refreshSeconds * 1000);
+
+  // グラフを足すときは、ここに1行足す（例: showChart("humidity", "湿度", "%");）
+  showChart("air_temp", "気温", "℃");
 
   // 直接アプリを開いた場合は戻さず、ダッシュボードから来た場合だけ戻します。
   if (HYDRO_CONFIG.idleReturnSeconds && HYDRO_CONFIG.dashboardUrl) {

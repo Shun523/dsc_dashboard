@@ -2,6 +2,7 @@
 //   ダッシュボード画面で動く JavaScript です。
 //   - 右上の時計を進める
 //   - 夜間の時間帯に「夜間表示」（黒い背景に時計だけ）へ切り替える
+//     （黒い画面をタップすると一時的に通常の画面に戻り、操作がないまましばらくたつと夜間表示に戻る）
 //   - 各パネルのデータを API から定期的に取り直して、画面を書き換える
 //   設定値（更新間隔や夜間の時間帯）は config.py にあり、index.html 経由で受け取ります。
 
@@ -50,6 +51,17 @@ function isNightTime(timeText) {
 
 // ===== 時計と夜間表示 =====
 
+// 最後に画面を触った時刻（Date.now() の値）。
+// 開いた直後は「ずっと前に触った」ことにして、夜間なら最初から夜間表示にする。
+let lastTouchedAt = -Infinity;
+
+// 夜間表示にするかを決める。夜間の時間帯で、しかも最後に触ってから
+// 設定の秒数（CONFIG.nightWakeSeconds）以上たっているときだけ夜間表示にする。
+function shouldShowNightScreen() {
+  const untouchedMilliseconds = Date.now() - lastTouchedAt;
+  return isNightTime(getTimeText()) && untouchedMilliseconds >= CONFIG.nightWakeSeconds * 1000;
+}
+
 function updateClock() {
   const now = getNowParts();
   const text = now.month + "/" + now.day + "(" + now.weekday + ") " + now.hour + ":" + now.minute;
@@ -58,7 +70,23 @@ function updateClock() {
     element.textContent = text;
   }
   // body に night というクラスを付けると、style.css の設定で夜間表示になる
-  document.body.classList.toggle("night", isNightTime(getTimeText()));
+  document.body.classList.toggle("night", shouldShowNightScreen());
+}
+
+// 画面を触ったら、その時刻を記録する。
+// ただし夜間表示が出ている間は記録しない（夜間表示から戻すのは、黒い画面のタップだけにするため）。
+function recordTouch() {
+  if (!document.body.classList.contains("night")) {
+    lastTouchedAt = Date.now();
+  }
+}
+
+// 夜間表示の黒い画面をタップしたら、通常の画面に戻す。
+// 指を置いた瞬間（pointerdown）ではなくタップの終わり（click）で戻すのは、
+// 指を離した位置にあるカレンダーやパネルまで反応して、Notionなどが開いてしまわないようにするため。
+function wakeFromNightScreen() {
+  lastTouchedAt = Date.now();
+  updateClock();
 }
 
 // ===== パネル =====
@@ -125,8 +153,15 @@ function refreshAllPanels() {
 // ページの読み込みが終わったら動き始める
 document.addEventListener("DOMContentLoaded", function () {
   updateClock();
-  // 時計は1秒ごとに確認する（分が変わった瞬間に表示が進むように）
+  // 時計は1秒ごとに確認する（分が変わった瞬間に表示が進むように）。
+  // 夜間表示に切り替えるか、一時的に戻した画面を夜間表示に戻すかも、ここで判断している。
   setInterval(updateClock, 1000);
+
+  // タップ・指の動き・キー入力・スクロールを「画面を触った」として記録する
+  for (const eventName of ["pointerdown", "pointermove", "keydown", "scroll"]) {
+    document.addEventListener(eventName, recordTouch, { passive: true, capture: true });
+  }
+  document.querySelector(".night-screen").addEventListener("click", wakeFromNightScreen);
 
   refreshAllPanels();
   setInterval(refreshAllPanels, CONFIG.panelRefreshSeconds * 1000);
