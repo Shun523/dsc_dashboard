@@ -156,6 +156,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // グラフを足すときは、ここに1行足す（例: showChart("humidity", "湿度", "%");）
   showChart("air_temp", "気温", "℃");
+  showChart("water_temp", "液温", "℃");
+  showChart("humidity", "湿度", "%");
+  showChart("light", "照度", "lx");
 
   // 直接アプリを開いた場合は戻さず、ダッシュボードから来た場合だけ戻します。
   if (HYDRO_CONFIG.idleReturnSeconds && HYDRO_CONFIG.dashboardUrl) {
