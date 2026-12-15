@@ -33,6 +33,17 @@
         <p>計測状況を読み込んでいます</p>
       </div>
     </section>
+    <section class="hydro-card hydro-history" aria-labelledby="air-temp-title">
+      <div class="hydro-card-heading">
+        <h2 id="air-temp-title">気温の推移</h2>
+        <div class="history-periods" role="group" aria-label="グラフの期間">
+          <button type="button" data-hours="24" aria-pressed="true">24時間</button>
+          <button type="button" data-hours="168" aria-pressed="false">1週間</button>
+        </div>
+      </div>
+      <p id="history-status" class="history-status" role="status">履歴を読み込んでいます</p>
+      <svg id="air-temp-chart" class="history-chart" role="img" aria-label="気温の履歴グラフ" viewBox="0 0 720 280" preserveAspectRatio="none"></svg>
+    </section>
     {% if js_config.idleReturnSeconds %}
       <p class="hydro-return-note">3分間操作がなければダッシュボードに戻ります。</p>
     {% endif %}
