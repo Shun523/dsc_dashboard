@@ -21,6 +21,11 @@ body {
 .hydro-chart { margin-top: 24px; }
 .hydro-chart h2 { margin: 0 0 16px; font-size: 1.2em; }
 .hydro-chart-message { margin: 0; color: #5f6368; }
+/* グラフの期間を切り替えるボタン。選んでいる期間は aria-pressed="true" で塗りつぶす */
+.hydro-chart-periods { display: flex; gap: 8px; }
+.hydro-chart-periods button { padding: 8px 14px; border: 1px solid #9aa2aa; border-radius: 8px; background: white; color: #263238; font: inherit; cursor: pointer; }
+.hydro-chart-periods button[aria-pressed="true"] { border-color: #1565c0; background: #1565c0; color: white; }
+.hydro-chart-periods button:focus-visible { outline: 3px solid #1565c0; outline-offset: 3px; }
 #update-status.is-error { color: #c62828; }
 @media (max-width: 600px) {
   body { font-size: 16px; }

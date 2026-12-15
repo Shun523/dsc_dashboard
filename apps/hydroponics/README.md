@@ -104,7 +104,7 @@ http://127.0.0.1:8000/apps/hydroponics/api/history?metric=air_temp&hours=24
 ```
 
 - `hours` は何時間前までを出すか。`0` は全期間。168時間（7日）を超えると、1時間ごとの平均にまとめて返す。
-- グラフの期間は `app.js` の `CHART_HOURS`、色や軸などの見た目は `showChart()` の中の Chart.js の設定で変えます。設定の書き方は [Chart.jsのドキュメント](https://www.chartjs.org/docs/latest/) を見てください。
+- グラフの期間は、カードの右上のボタン（24時間・1週間）で切り替えます。選べる期間は `app.js` の `CHART_PERIODS`、色や軸などの見た目は `showChart()` の中の Chart.js の設定で変えます。設定の書き方は [Chart.jsのドキュメント](https://www.chartjs.org/docs/latest/) を見てください。
 - DBにその項目の値がまだないときは「まだデータがありません」と出ます。PCでは `python -m apps.hydroponics.collect` を実行するたびに、ダミーの値が1回分増えます。
 - 書いたら `python -m pytest` と `node tests/test_frontend.cjs` でテストが通ることを確かめて、PRを出してください。
 
@@ -122,6 +122,6 @@ http://127.0.0.1:8000/apps/hydroponics/api/history?metric=air_temp&hours=24
 
 専用画面・要約API・パネルの接続、生育段階の表示、センサー値の収集・保存（`collect.py`・`db.py`）、判定（`judge.py`）は実装済みです。
 要約APIは、DBから項目ごとの最新の値を読み、正常・注意・危険・欠測・センサー異常と「今やること」を返します。
-専用画面には、履歴API（`/api/history`）を使った気温のグラフが見本として1つあります。
-補給量の計算（水や液肥を何L・何mL足すか）・通知・ほかの項目のグラフと期間の切り替え・作業記録は今後実装します。
+専用画面には、履歴API（`/api/history`）を使った気温のグラフが見本として1つあり、24時間と1週間を切り替えられます。
+補給量の計算（水や液肥を何L・何mL足すか）・通知・ほかの項目のグラフと全期間の表示・作業記録は今後実装します。
 気温・湿度（BME280）・照度（BH1750）・水位・液温（DS18B20）の `read()` は `sensors/` にあります。水位は換算表ができるまで仮の式です。センサーの書き方は [センサーのREADME](sensors/README.md) を見てください。

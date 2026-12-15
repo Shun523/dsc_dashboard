@@ -18,8 +18,10 @@ class Element {
       contains: (value) => this.classes.has(value),
     };
     this.listeners = {};
+    this.attributes = {};
   }
   addEventListener(event, callback) { this.listeners[event] = callback; }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
   set textContent(value) { this.text = String(value); this.children = []; }
   get textContent() { return (this.text || "") + this.children.map((child) => child.textContent).join(" "); }
   set innerHTML(value) { throw new Error("APIのデータをHTMLとして扱ってはいけません"); }
@@ -59,10 +61,19 @@ function browser(config = {}) {
   return { context, load, events, timers, summary, status, charts, locations };
 }
 
-// Chart.js の代役。new Chart(canvas, 設定) で渡された設定を記録する
+// Chart.js の代役。new Chart(canvas, 設定) で作ったグラフを、設定と消したかどうかと一緒に記録する
 function fakeChart() {
   const created = [];
-  return { created, Chart: function (canvas, config) { created.push({ canvas, config }); } };
+  return { created, Chart: function (canvas, config) {
+    Object.assign(this, { canvas, config, destroyed: false });
+    this.destroy = () => { this.destroyed = true; };
+    created.push(this);
+  } };
+}
+
+// element の中にある、tag の要素をすべて集める（例: グラフのカードにある期間のボタン）
+function findAll(element, tag) {
+  return element.children.flatMap((child) => [...(child.tag === tag ? [child] : []), ...findAll(child, tag)]);
 }
 
 // 画面を開いたときの処理（DOMContentLoaded）が、fetch の結果を受け取り終わるまで待つ
@@ -228,11 +239,15 @@ test("専用画面を開くと、気温の24時間の履歴をグラフにする
   events.get("DOMContentLoaded")();
   await settle();
   assert.ok(urls.includes("/apps/hydroponics/api/history?metric=air_temp&hours=24"));
-  assert.match(charts.textContent, /気温（24時間）/);
+  assert.match(charts.textContent, /気温/);
+  const buttons = findAll(charts, "button");
+  assert.deepEqual(buttons.map((b) => [b.textContent, b.attributes["aria-pressed"]]),
+    [["24時間", "true"], ["1週間", "false"]]);
   assert.equal(created.length, 1);
   const { config } = created[0];
   assert.equal(config.type, "line");
   assert.equal(config.options.scales.x.type, "time");
+  assert.equal(config.options.scales.x.time.unit, "hour");
   assert.deepEqual([...config.data.datasets[0].data].map((p) => [p.x, p.y]), [
     [Date.parse("2026-12-15T09:00:00+09:00"), 18.4], [Date.parse("2026-12-15T09:05:00+09:00"), 18.6],
   ]);
@@ -246,8 +261,56 @@ test("まだ値がない項目は、空のグラフではなく案内を出す",
   load("apps/hydroponics/static/app.js");
   await context.showChart("water_temp", "液温", "℃");
   assert.equal(created.length, 0);
-  assert.match(charts.textContent, /液温（24時間）/);
+  assert.match(charts.textContent, /液温/);
   assert.match(charts.textContent, /まだデータがありません/);
+});
+
+test("「1週間」を押すと、168時間の履歴で描き直し、前のグラフは消す", async () => {
+  const { context, load, charts } = browser();
+  const { created, Chart } = fakeChart();
+  context.window.Chart = Chart;
+  const urls = [];
+  context.fetch = async (url) => {
+    urls.push(url);
+    return { ok: true, json: async () => [{ t: "2026-12-15T09:00:00+09:00", v: url.endsWith("=168") ? 15 : 18 }] };
+  };
+  load("apps/hydroponics/static/app.js");
+  await context.showChart("air_temp", "気温", "℃");
+  const [day, week] = findAll(charts, "button");
+  week.listeners.click();
+  await settle();
+  assert.equal(urls.at(-1), "/apps/hydroponics/api/history?metric=air_temp&hours=168");
+  assert.deepEqual([day.attributes["aria-pressed"], week.attributes["aria-pressed"]], ["false", "true"]);
+  assert.equal(created.length, 2);
+  assert.equal(created[0].destroyed, true);
+  assert.equal(created[1].destroyed, false);
+  assert.equal(created[1].config.data.datasets[0].data[0].y, 15);
+  assert.equal(created[1].config.options.scales.x.time.unit, "day"); // 1週間は、横軸に日付を出す
+  assert.equal(findAll(charts, "canvas").length, 1);
+});
+
+test("続けて期間を押したとき、前に押した期間のデータが後から届いても、最後に押した期間で描く", async () => {
+  const { context, load, charts } = browser();
+  const { created, Chart } = fakeChart();
+  context.window.Chart = Chart;
+  load("apps/hydroponics/static/app.js");
+  context.fetch = async () => ({ ok: true, json: async () => [{ t: "2026-12-15T09:00:00+09:00", v: 18 }] });
+  await context.showChart("air_temp", "気温", "℃");
+  // ここからは、届くのを止めておいて、好きな順に返す
+  const waiting = [];
+  context.fetch = (url) => new Promise((resolve) => waiting.push({ url, resolve }));
+  const [day, week] = findAll(charts, "button");
+  week.listeners.click();
+  day.listeners.click();
+  const reply = (index, value) => waiting[index].resolve({ ok: true, json: async () => [{ t: "2026-12-15T09:00:00+09:00", v: value }] });
+  reply(1, 24); // 後に押した「24時間」が先に届く
+  await settle();
+  reply(0, 168); // 前に押した「1週間」が後から届く
+  await settle();
+  assert.deepEqual(waiting.map((w) => w.url.split("hours=")[1]), ["168", "24"]);
+  assert.equal(created.at(-1).config.data.datasets[0].data[0].y, 24);
+  assert.equal(findAll(charts, "canvas").length, 1);
+  assert.equal(day.attributes["aria-pressed"], "true");
 });
 
 test("履歴を取得できないときや、Chart.jsを読み込めなかったときも、止まらずに案内を出す", async () => {
