@@ -39,8 +39,8 @@ async function refreshSummary() {
 //   label：ボタンに出す名前、hours：履歴APIの hours に渡す時間、tick：横軸の目盛りの単位（"hour" は時刻、"day" は日付）
 // 期間を足すときは1行足す（例: { label: "全期間", hours: 0, tick: "day" }）。168時間を超える期間と全期間は1時間ごとの平均になる
 const CHART_PERIODS = [
-  { label: "24時間", hours: 24, tick: "hour" },
-  { label: "1週間", hours: 168, tick: "day" },
+  { label: "24時間", hours: 24, tick: "hour", tickFormat: "H:mm" },
+  { label: "1週間", hours: 168, tick: "hour", tickFormat: "M/d H:mm" },
 ];
 
 // 1つの項目のグラフを、カードにして #charts の最後に足す。見出しの横のボタンで期間を切り替えられる
@@ -91,7 +91,7 @@ async function showChart(metric, title, unit) {
         showChartMessage(area, "まだデータがありません");
         return;
       }
-      chart = drawChart(area, points, title, unit, period.tick);
+      chart = drawChart(area, points, title, unit, period.tick, period.tickFormat);
     } catch (error) {
       if (request !== latest) return;
       // グラフが出せなくても、要約などほかの表示は止めない
@@ -111,7 +111,7 @@ async function showChart(metric, title, unit) {
 }
 
 // area に折れ線グラフを描く。tick は横軸の目盛りの単位。期間を変えるときに消せるように、Chart.js のグラフを返す
-function drawChart(area, points, title, unit, tick) {
+function drawChart(area, points, title, unit, tick, tickFormat) {
   const canvas = document.createElement("canvas");
   area.appendChild(canvas);
   return new window.Chart(canvas, {
@@ -131,7 +131,11 @@ function drawChart(area, points, title, unit, tick) {
       plugins: { legend: { display: false } }, // 項目名は見出しにあるので、凡例は出さない
       scales: {
         // 横軸を時刻の軸にする（日付アダプターを使う）。時刻は見ている端末の時刻（日本時間）で出る
-        x: { type: "time", time: { unit: tick, displayFormats: { hour: "H:mm", day: "M/d" }, tooltipFormat: "M/d H:mm" } },
+        x: {
+          type: "time",
+          time: { unit: tick, displayFormats: { hour: tickFormat }, tooltipFormat: "M/d H:mm" },
+          ticks: { maxTicksLimit: 10, minRotation: 0, maxRotation: 0 },
+        },
         y: { title: { display: true, text: unit } },
       },
     },
