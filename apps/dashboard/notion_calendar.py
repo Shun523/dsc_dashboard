@@ -1,6 +1,7 @@
 # このファイルの役割：
 #   Notionのカレンダー用データベースから予定を取り出し、
 #   FullCalendar（画面のカレンダー）が読める形に変換します。
+#   - 「部内カレンダー」で「表示しない」が選ばれている予定は出しません（Notionのカレンダービューに合わせる）。
 #   - 取得結果は CALENDAR_CACHE_SECONDS 秒のあいだメモリに保存し、その間はNotionに問い合わせません。
 #   - Notionから取得できなかったときは、最後に取得できた結果を返します。
 #   Notionのトークンはこのファイルの中だけで使い、ブラウザには渡しません。
@@ -106,15 +107,25 @@ def page_to_event(page):
       終日の予定  {"title": "合宿", "start": "2026-10-10", "end": "2026-10-13", "allDay": True}
       時刻つき    {"title": "定例会", "start": "2026-10-04T18:00:00.000+09:00",
                    "end": "2026-10-04T19:30:00.000+09:00", "allDay": False}
-    日付が空のページは None を返す。
+    日付が空のページと、「表示しない」が選ばれているページは None を返す。
     """
     properties = page["properties"]
-    for name in (config.NOTION_TITLE_PROPERTY, config.NOTION_DATE_PROPERTY):
+    for name in (
+        config.NOTION_TITLE_PROPERTY,
+        config.NOTION_DATE_PROPERTY,
+        config.NOTION_VISIBILITY_PROPERTY,
+    ):
         if name not in properties:
             raise KeyError(
-                f"Notionのデータベースにプロパティ「{name}」がありません。"
-                "config.py の NOTION_TITLE_PROPERTY / NOTION_DATE_PROPERTY を確認してください"
+                f"Notionのデータベースにプロパティ「{name}」がありません。config.py の "
+                "NOTION_TITLE_PROPERTY / NOTION_DATE_PROPERTY / NOTION_VISIBILITY_PROPERTY を確認してください"
             )
+
+    # 「部内カレンダー」で「表示しない」が選ばれている予定は出さない。
+    # 何も選ばれていないときは、select が None になっている。
+    visibility = properties[config.NOTION_VISIBILITY_PROPERTY]["select"]
+    if visibility is not None and visibility["name"] == config.NOTION_HIDDEN_VALUE:
+        return None
 
     date_value = properties[config.NOTION_DATE_PROPERTY]["date"]
     if date_value is None:

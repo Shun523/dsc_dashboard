@@ -70,10 +70,17 @@ TIMEZONE = "Asia/Tokyo"
 # ===== Notionカレンダー =====
 
 # 予定のタイトルが入っているプロパティの名前（Notionのデータベースの列名）
-NOTION_TITLE_PROPERTY = "名前"
+NOTION_TITLE_PROPERTY = "予定"
 
 # 予定の日付が入っているプロパティの名前
-NOTION_DATE_PROPERTY = "日付"
+NOTION_DATE_PROPERTY = "日時"
+
+# 予定をカレンダーに出すかどうかを選ぶプロパティ（セレクト）の名前
+NOTION_VISIBILITY_PROPERTY = "部内カレンダー"
+
+# 上のプロパティでこの値が選ばれている予定は、ダッシュボードに出さない。
+# それ以外の値の予定と、何も選ばれていない予定は出す。
+NOTION_HIDDEN_VALUE = "表示しない"
 
 # サーバーがNotionの結果を使い回す時間（秒）。この間はNotionに問い合わせない
 CALENDAR_CACHE_SECONDS = 300
