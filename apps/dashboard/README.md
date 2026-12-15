@@ -178,12 +178,15 @@ NOTION_CALENDAR_OPEN_URL=notion://www.notion.so/<ワークスペース名>/<32�
 
 ### (5) プロパティ名を合わせる
 
-このダッシュボードは、予定のタイトルを「名前」、日付を「日付」という名前のプロパティ（データベースの列）から読みます。
-Notionの列名が違うときは、`config.py` の次の2行を、Notionの列名に合わせて書き換えます。
+このダッシュボードは、予定のタイトルを「予定」、日付を「日時」という名前のプロパティ（データベースの列）から読みます。
+また、「部内カレンダー」の列で「表示しない」が選ばれている予定は出しません（「部内カレンダー」が空の予定は出します）。
+Notionの列名や選択肢の名前が違うときは、`config.py` の次の4行を、Notionに合わせて書き換えます。
 
 ```python
-NOTION_TITLE_PROPERTY = "名前"
-NOTION_DATE_PROPERTY = "日付"
+NOTION_TITLE_PROPERTY = "予定"
+NOTION_DATE_PROPERTY = "日時"
+NOTION_VISIBILITY_PROPERTY = "部内カレンダー"
+NOTION_HIDDEN_VALUE = "表示しない"
 ```
 
 ### (6) 確かめる
@@ -427,8 +430,8 @@ PANELS = [
 | カレンダーに「予定を取得できません」と出る | `logs/app.log` を開き、最後のほうのエラーを見てください。よくある原因は下の3つです |
 | ログに `Could not find database` / `object_not_found` | データベースIDが違うか、インテグレーションをデータベースに接続していません（「2. Notion連携の準備」の(2)(3)） |
 | ログに `API token is invalid` / `unauthorized` | `NOTION_TOKEN` が違います。コピーし直すか、再発行してください |
-| ログに `プロパティ「〜」がありません` | Notionの列名と `config.py` の `NOTION_TITLE_PROPERTY` / `NOTION_DATE_PROPERTY` が一致していません |
-| 予定が出ない（エラーもない） | その予定に日付が入っているか、日付の列が `NOTION_DATE_PROPERTY` の列か確認してください。Notionに足したばかりなら、最大15分待つか再読み込みしてください |
+| ログに `プロパティ「〜」がありません` / `Could not find property` | Notionの列名と `config.py` の `NOTION_TITLE_PROPERTY` / `NOTION_DATE_PROPERTY` / `NOTION_VISIBILITY_PROPERTY` が一致していません |
+| 予定が出ない（エラーもない） | その予定に日付が入っているか、日付の列が `NOTION_DATE_PROPERTY` の列か、「部内カレンダー」が「表示しない」になっていないか確認してください。Notionに足したばかりなら、最大15分待つか再読み込みしてください |
 | カレンダーをタップしてもNotionが開かない | `.env` の `NOTION_CALENDAR_OPEN_URL` が空になっていないか確認してください。iPadでSafariが開いてしまうときは `notion://` で始まる形にします |
 | 追加したパネルで `TemplateNotFound` エラーになる | `templates/panels/<パネルID>.html` のファイル名と、`config.py` の `id` が一致しているか確認してください |
 | iPadで `http://<ホスト名>.local:8000/` が開けない | ラズパイで `systemctl status dashboard` が `active (running)` か確認してください。動いていれば、iPadとラズパイが同じWi-Fiにつながっているか確認します。`.local` の名前で開けないときは、ラズパイで `hostname -I` を実行し、出てきたIPアドレス（例：`http://192.168.0.20:8000/`）で開きます。それでも開けないときは、Wi-Fiが端末どうしの通信を止めていないか、Wi-Fiの管理者に確認してください |

@@ -11,12 +11,16 @@ from apps.dashboard import app as app_module
 from apps.dashboard import config, notion_calendar
 
 
-def make_page(title, start, end=None):
-    """Notionが返すページ（予定1件）を真似したデータを作る。"""
+def make_page(title, start, end=None, visibility=None):
+    """Notionが返すページ（予定1件）を真似したデータを作る。
+
+    visibility は「部内カレンダー」で選ばれている値（例: "表示しない"）。None なら何も選ばれていない。
+    """
     return {
         "properties": {
             "名前": {"title": [{"plain_text": title}] if title else []},
             "日付": {"date": {"start": start, "end": end, "time_zone": None}},
+            "部内カレンダー": {"select": {"name": visibility} if visibility else None},
         }
     }
 
@@ -26,6 +30,8 @@ def reset_settings(monkeypatch):
     """テストごとに、設定とメモリ上の保存結果を初期状態に戻す。"""
     monkeypatch.setattr(config, "NOTION_TITLE_PROPERTY", "名前")
     monkeypatch.setattr(config, "NOTION_DATE_PROPERTY", "日付")
+    monkeypatch.setattr(config, "NOTION_VISIBILITY_PROPERTY", "部内カレンダー")
+    monkeypatch.setattr(config, "NOTION_HIDDEN_VALUE", "表示しない")
     monkeypatch.setattr(config, "TIMEZONE", "Asia/Tokyo")
     monkeypatch.setattr(config, "NOTION_TOKEN", "dummy-token")
     monkeypatch.setattr(config, "NOTION_DATABASE_ID", "dummy-database")
@@ -92,22 +98,48 @@ def test_title_made_of_several_parts():
     assert notion_calendar.page_to_event(page)["title"] == "新歓BBQ"
 
 
+def test_hidden_event_is_skipped():
+    """「部内カレンダー」が「表示しない」の予定は出さない。"""
+    page = make_page("打ち合わせ", "2026-10-04", visibility="表示しない")
+    assert notion_calendar.page_to_event(page) is None
+
+
+@pytest.mark.parametrize("visibility", ["表示（募集あり）", "表示（募集なし）", None])
+def test_other_events_are_shown(visibility):
+    """「表示しない」以外の予定は出す。「部内カレンダー」が空の予定も出す。"""
+    page = make_page("部会", "2026-10-04", visibility=visibility)
+    assert notion_calendar.page_to_event(page)["title"] == "部会"
+
+
 def test_property_names_come_from_config(monkeypatch):
-    """プロパティ名は config.py の設定で変えられる。"""
+    """プロパティ名と、隠す値は config.py の設定で変えられる。"""
     monkeypatch.setattr(config, "NOTION_TITLE_PROPERTY", "Name")
     monkeypatch.setattr(config, "NOTION_DATE_PROPERTY", "Date")
+    monkeypatch.setattr(config, "NOTION_VISIBILITY_PROPERTY", "Show")
+    monkeypatch.setattr(config, "NOTION_HIDDEN_VALUE", "No")
     page = {
         "properties": {
             "Name": {"title": [{"plain_text": "Meeting"}]},
             "Date": {"date": {"start": "2026-10-04", "end": None}},
+            "Show": {"select": None},
         }
     }
     assert notion_calendar.page_to_event(page)["title"] == "Meeting"
+
+    page["properties"]["Show"]["select"] = {"name": "No"}
+    assert notion_calendar.page_to_event(page) is None
 
 
 def test_missing_property_gives_helpful_error():
     page = {"properties": {"Name": {"title": []}}}
     with pytest.raises(KeyError, match="NOTION_TITLE_PROPERTY"):
+        notion_calendar.page_to_event(page)
+
+
+def test_missing_visibility_property_gives_helpful_error():
+    page = make_page("部会", "2026-10-04")
+    del page["properties"]["部内カレンダー"]
+    with pytest.raises(KeyError, match="NOTION_VISIBILITY_PROPERTY"):
         notion_calendar.page_to_event(page)
 
 
